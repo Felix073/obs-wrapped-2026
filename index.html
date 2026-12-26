@@ -102,7 +102,9 @@ const fresh=()=>({v:'start',me:null,ans:{},sent:{},cur:[],sel:[],i:0});
 let S=fresh();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const same=(q,x)=>x&&x.length===q.a.length&&q.a.every(n=>x.includes(n));
-const score=p=>S.ans[p]?Q.filter((q,i)=>same(q,S.ans[p][i])).length:null;
+// met de hand toegevoegd; vervalt zodra de echte antwoorden binnenkomen
+const HAND={2:8};
+const score=p=>S.ans[p]?Q.filter((q,i)=>same(q,S.ans[p][i])).length:HAND[p]??null;
 const name=x=>[].concat(x).map(n=>P[n][0]).join(' + ');
 const fmt=n=>n.toLocaleString('nl-NL');
 const kart=(c,w=44)=>`<svg width="${w}" height="${w*.62}" viewBox="0 0 44 27" aria-hidden="true"><g stroke="#2a0d05" stroke-width="2.5" stroke-linejoin="round"><path d="M3 9h7l3 6h9l4-5 14 6 1 6H4z" fill="${c}"/><circle cx="19" cy="7" r="5.5" fill="#fff8e6"/><path d="M19 1.5a5.500 5.500 0 0 1 5.500 5h-6z" fill="${c}"/><circle cx="11" cy="21" r="5" fill="#444"/><circle cx="34" cy="21" r="5" fill="#444"/></g></svg>`;
@@ -114,10 +116,10 @@ const track=()=>`<div class="track" role="img" aria-label="Vraag ${S.i+1} van ${
 const V={
 start(){return `<div class="hero" style="margin-top:3vh"><h1 class="pop">One Blood Six Wrapped</h1></div>${media('tuin','5.561 berichten sinds 6 juli 2026','')}
  <button class="btn" data-do="go" style="min-height:84px;font-size:40px">Start</button><button class="btn alt" data-do="stand">Bekijk de stand</button>`},
-home(){const played=P.some((_,n)=>S.ans[n]);
+home(){const played=P.some((_,n)=>score(n)!=null);
  return `<div class="hero"><h1 class="pop">Wie speelt er?</h1></div>${media('feest','','')}
  <div class="card"><h2>Wie ben jij?</h2><p>15 vragen, en na elke vraag zie je meteen het antwoord. Dus niet meekijken als je nog moet! Je score komt vanzelf in de gezamenlijke stand. Alleen je eerste poging telt.</p></div>
- <div class="picks">${P.map((p,n)=>`<button class="pick" data-do="me" data-n="${n}" style="--c:${p[1]};animation-delay:${n*.07}s">${av(n)}<span>${p[0]}${S.ans[n]?'<small>Al gespeeld: '+score(n)+'/15</small>':''}</span></button>`).join('')}</div>
+ <div class="picks">${P.map((p,n)=>`<button class="pick" data-do="me" data-n="${n}" style="--c:${p[1]};animation-delay:${n*.07}s">${av(n)}<span>${p[0]}${score(n)!=null?'<small>Al gespeeld: '+score(n)+'/15</small>':''}</span></button>`).join('')}</div>
  ${played?'<button class="btn" data-do="stand">Naar de stand</button>':''}`},
 quiz(){const q=Q[S.i];
  return `${track()}<h1 class="pop" style="font-size:clamp(29px,8vw,42px);text-align:center">${q.q}</h1>${media(q.img,'',S.i%2?'r':'')}
@@ -138,7 +140,7 @@ reveal(){const q=Q[S.i],mx=Math.max(...q.r.map(r=>r[1])),good=P.map((_,n)=>n).fi
 final(){const l=P.map((_,n)=>[n,score(n)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]),top=l.length?l[0][1]:0,w=l.filter(x=>x[1]===top).map(x=>P[x[0]][0]);
  return `<div class="hero"><h1 class="pop">${!l.length?'Eindstand':w.length>1?'Gedeelde winst!':w[0]+' wint!'}</h1></div>${media('kart1',l.length?`Beste score: ${top} van de ${N} goed${w.length>1?' ('+w.join(', ')+')':''}`:'','')}
  <div class="card"><h2>De huidige stand</h2><p id="net" role="status" style="margin:4px 0 12px;font-size:14px">${net}</p><ol class="rank">${l.map(x=>`<li style="--c:${P[x[0]][1]}"><span>${l.findIndex(y=>y[1]===x[1])+1}</span><b>${P[x[0]][0]}</b><span class="lane"><i data-w="${x[1]/N*100}">${kart(P[x[0]][1],38)}</i></span><b>${x[1]}/${N}</b></li>`).join('')}</ol>
- ${l.length<6?`<p>Nog niet gespeeld: ${P.filter((_,n)=>!S.ans[n]).map(p=>p[0]).join(', ')}</p>`:''}</div>
+ ${l.length<6?`<p>Nog niet gespeeld: ${P.filter((_,n)=>score(n)==null).map(p=>p[0]).join(', ')}</p>`:''}</div>
  <h2 class="pop" style="font-size:34px;text-align:center;margin-top:10px">Jullie bijnamen van 2026</h2>
  <div class="six">${END.map((e,i)=>`<div style="--c:${P[e[0]][1]};animation-delay:${i*.12}s">${P[e[0]][0]}<h2 class="big">${e[1]}</h2><p>${e[2]}</p></div>`).join('')}</div>
  <button class="btn" data-do="home">Volgende speler</button>`}
