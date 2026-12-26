@@ -39,7 +39,7 @@ main{max-width:620px;min-height:100%;margin:auto;padding:16px 16px 40px;display:
 .av{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid var(--ink);background:var(--c);color:#fff;display:grid;place-items:center;font:400 20px/1 "Lilita One",sans-serif}
 .card{background:var(--paper);border:4px solid var(--ink);border-radius:18px;padding:16px;box-shadow:0 7px 0 var(--ink)}
 .card p{margin:6px 0 0}
-.track{height:34px;border-bottom:5px dashed var(--ink);position:relative;margin-right:46px}
+.track{margin-top:10px;height:34px;border-bottom:5px dashed var(--ink);position:relative;margin-right:100px}
 .track svg{position:absolute;bottom:-6px;transition:left .7s cubic-bezier(.3,1.3,.6,1)}
 .rank{list-style:none;margin:0;padding:0;display:grid;gap:9px}
 .rank li{display:grid;grid-template-columns:26px 74px minmax(0,1fr) auto;gap:8px;align-items:center}
@@ -65,9 +65,12 @@ main{max-width:620px;min-height:100%;margin:auto;padding:16px 16px 40px;display:
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 140px}
 input{width:100%;min-height:48px;border:3px solid var(--ink);border-radius:12px;padding:8px 12px;font-size:16px;background:#fff;color:var(--ink)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
-.hero h1{font-size:clamp(46px,14vw,74px);text-align:center}
+#snd{position:fixed;top:10px;right:10px;z-index:8;width:48px;height:48px;padding:0;border:4px solid var(--ink);border-radius:50%;background:var(--yel);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;cursor:pointer}
+#snd[aria-pressed=true] svg{animation:wob .5s ease-in-out infinite alternate}#snd[aria-pressed=true] .off{display:none}
+.hero{padding-top:48px}.hero h1{font-size:clamp(46px,14vw,74px);text-align:center}
 </style>
 <div id="sun"><i></i></div><canvas id="fx"></canvas>
+<button id="snd" aria-pressed="false" aria-label="Muziek"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2a0d05" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="#2a0d05"/><circle cx="17" cy="16" r="3" fill="#2a0d05"/><path class="off" d="M3 3l18 18" stroke="#d8232a" stroke-width="3.500"/></svg></button><audio id="aud" src="muziek.mp3" loop preload="auto"></audio>
 <main id="app" aria-live="polite"></main>
 <script>
 {
@@ -94,7 +97,7 @@ const Q=[
 const END=[[FE,'CEO van Q3','Meeste filmpjes en stickers, en altijd bezig met geld'],[LA,'Minister van Planning','1.509 berichten, waarvan 46 keer p'],[JA,'Kapitein KKR','Grofste mond, liefste schatje'],[FI,'Sjeik Airmiles','Weinig woorden, veel miles'],[BA,'Ome Maat','Zeven keer maat per 100 berichten'],[KE,'De Giffluencer','21 GIF’jes en nul keer p gevraagd']];
 const BG=[['#f58a1f','#ffb42b'],['#16939a','#2bb0b4'],['#e0453f','#f0685a'],['#4b8f2f','#69ad46'],['#e07bb0','#ee9cc6']];
 const KEY='obs-wrapped-26',app=document.getElementById('app'),N=Q.length;
-const fresh=()=>({v:'home',me:null,ans:{},cur:[],sel:[],i:0});
+const fresh=()=>({v:'start',me:null,ans:{},cur:[],sel:[],i:0});
 let S=fresh(),msg='';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const same=(q,x)=>x&&x.length===q.a.length&&q.a.every(n=>x.includes(n));
@@ -108,8 +111,10 @@ const media=(m,c,r)=>m==='STICK'?`<figure class="shot ${r}"><div class="stick">$
 const track=()=>`<div class="track" role="img" aria-label="Vraag ${S.i+1} van ${N}">${kart(P[S.me??0][1]).replace('<svg',`<svg style="left:${S.i/(N-1)*100}%"`)}</div>`;
 
 const V={
+start(){return `<div class="hero" style="margin-top:3vh"><h1 class="pop">One Blood Six Wrapped</h1></div>${media('tuin','5.561 berichten sinds 6 juli 2026','')}
+ <button class="btn" data-do="go" style="min-height:84px;font-size:40px">Start</button>`},
 home(){const played=P.some((_,n)=>S.ans[n]);
- return `<div class="hero"><h1 class="pop">One Blood Six Wrapped</h1></div>${media('tuin','5.561 berichten sinds 6 juli 2026','')}
+ return `<div class="hero"><h1 class="pop">Wie speelt er?</h1></div>${media('feest','','')}
  <div class="card"><h2>Wie ben jij?</h2><p>Eerst 15 vragen, daarna de antwoorden. Geef de telefoon door, dan houdt het spel ieders score bij.</p></div>
  <div class="picks">${P.map((p,n)=>`<button class="pick" data-do="me" data-n="${n}" style="--c:${p[1]};animation-delay:${n*.07}s">${av(n)}<span>${p[0]}${S.ans[n]?'<small>Al gespeeld</small>':''}</span></button>`).join('')}</div>
  ${played?'<button class="btn" data-do="reveal">Naar de antwoorden</button>':''}`},
@@ -152,6 +157,7 @@ function draw(top=true){save();const c=BG[S.v==='quiz'||S.v==='reveal'?S.i%BG.le
  if(S.v==='final'||S.v==='done')draw.t=setTimeout(()=>boom(220),350)}
 const start=()=>{S.sel=[...(S.cur[S.i]||[])]};
 const D={
+ go(){wil=true;S.v='home';draw()},
  me(n){S.me=n;S.v='quiz';S.i=0;S.cur=[];S.sel=[];draw()},
  sel(n){const q=Q[S.i];if(!q.duo)S.sel=[n];else if(S.sel.includes(n))S.sel=S.sel.filter(x=>x!==n);else S.sel=[...S.sel,n].slice(-2);
   app.querySelectorAll('.pick').forEach(b=>b.setAttribute('aria-pressed',S.sel.includes(+b.dataset.n)));document.getElementById('ok').disabled=S.sel.length!==(q.duo?2:1);save()},
@@ -165,13 +171,21 @@ const D={
  wipe(_,b){if(b.dataset.sure){S=fresh();msg='';draw()}else{b.dataset.sure=1;b.textContent='Zeker weten? Tik nog een keer'}}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b&&!b.disabled)D[b.dataset.do](+b.dataset.n,b)});
+// muziek: start bij het kiezen van je naam, want browsers staan geluid pas toe na een tik
+const aud=document.getElementById('aud'),snd=document.getElementById('snd');let wil=true,pauze=false;
+aud.volume=.6;
+const speel=()=>aud.play().catch(()=>{});
+for(const t of['play','pause'])aud.addEventListener(t,()=>snd.setAttribute('aria-pressed',!aud.paused));
+snd.onclick=()=>{wil=aud.paused;wil?speel():aud.pause()};
+app.addEventListener('click',e=>{if(wil&&aud.paused&&e.target.closest('[data-do]'))speel()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauze=!aud.paused;aud.pause()}else if(pauze)speel()});
 // confetti
 const cv=document.getElementById('fx'),g=cv.getContext('2d');let bits=[],run=0;
 function boom(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;cv.width=innerWidth;cv.height=innerHeight;
  for(let i=0;i<n;i++)bits.push({x:innerWidth*(i%2),y:innerHeight*.65,vx:(i%2?-1:1)*(3+Math.random()*11),vy:-8-Math.random()*13,r:Math.random()*6,s:7+Math.random()*9,c:['#ffd21f','#d8232a','#fff','#1f5fd0','#137a3f'][i%5]});
  if(!run){run=1;requestAnimationFrame(step)}}
 function step(){g.clearRect(0,0,cv.width,cv.height);bits=bits.filter(b=>b.y<cv.height+30);for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.38;b.vx*=.985;b.r+=.15;g.save();g.translate(b.x,b.y);g.rotate(b.r);g.fillStyle=b.c;g.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);g.restore()}if(bits.length)requestAnimationFrame(step);else run=0}
-const boot=d=>{let o=d&&d.v?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&V[o.v])S={...fresh(),...o};draw()};
+const boot=d=>{let o=d&&d.v?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&V[o.v])S={...fresh(),...o};if(S.v==='home')S.v='start';draw()};
 const h=window.claude?.hot;h?.snapshot?.(()=>S);h?.ready?h.ready(boot):boot(h?.data);
 }
 </script></body></html>
