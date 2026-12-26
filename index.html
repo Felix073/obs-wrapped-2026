@@ -98,8 +98,8 @@ const Q=[
 const END=[[FE,'CEO van Q3','Meeste filmpjes en stickers, en altijd bezig met geld'],[LA,'Minister van Planning','1.509 berichten, waarvan 46 keer p'],[JA,'Kapitein KKR','Grofste mond, liefste schatje'],[FI,'Sjeik Airmiles','Weinig woorden, veel miles'],[BA,'Ome Maat','Zeven keer maat per 100 berichten'],[KE,'De Giffluencer','21 GIF’jes en nul keer p gevraagd']];
 const BG=[['#f58a1f','#ffb42b'],['#16939a','#2bb0b4'],['#e0453f','#f0685a'],['#4b8f2f','#69ad46'],['#e07bb0','#ee9cc6']];
 const KEY='obs-wrapped-26',app=document.getElementById('app'),N=Q.length;
-const fresh=()=>({v:'start',me:null,ans:{},cur:[],sel:[],i:0});
-let S=fresh(),msg='';
+const fresh=()=>({v:'start',me:null,ans:{},sent:{},cur:[],sel:[],i:0});
+let S=fresh();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const same=(q,x)=>x&&x.length===q.a.length&&q.a.every(n=>x.includes(n));
 const score=p=>S.ans[p]?Q.filter((q,i)=>same(q,S.ans[p][i])).length:null;
@@ -113,11 +113,11 @@ const track=()=>`<div class="track" role="img" aria-label="Vraag ${S.i+1} van ${
 
 const V={
 start(){return `<div class="hero" style="margin-top:3vh"><h1 class="pop">One Blood Six Wrapped</h1></div>${media('tuin','5.561 berichten sinds 6 juli 2026','')}
- <button class="btn" data-do="go" style="min-height:84px;font-size:40px">Start</button>`},
+ <button class="btn" data-do="go" style="min-height:84px;font-size:40px">Start</button><button class="btn alt" data-do="stand">Bekijk de stand</button>`},
 home(){const played=P.some((_,n)=>S.ans[n]);
  return `<div class="hero"><h1 class="pop">Wie speelt er?</h1></div>${media('feest','','')}
- <div class="card"><h2>Wie ben jij?</h2><p>15 vragen, en na elke vraag zie je meteen het antwoord. Dus niet meekijken als je nog moet! Geef daarna de telefoon door, het spel houdt ieders score bij.</p></div>
- <div class="picks">${P.map((p,n)=>`<button class="pick" data-do="me" data-n="${n}" style="--c:${p[1]};animation-delay:${n*.07}s">${av(n)}<span>${p[0]}${S.ans[n]?'<small>Al gespeeld</small>':''}</span></button>`).join('')}</div>
+ <div class="card"><h2>Wie ben jij?</h2><p>15 vragen, en na elke vraag zie je meteen het antwoord. Dus niet meekijken als je nog moet! Je score komt vanzelf in de gezamenlijke stand. Alleen je eerste poging telt.</p></div>
+ <div class="picks">${P.map((p,n)=>`<button class="pick" data-do="me" data-n="${n}" style="--c:${p[1]};animation-delay:${n*.07}s">${av(n)}<span>${p[0]}${S.ans[n]?'<small>Al gespeeld: '+score(n)+'/15</small>':''}</span></button>`).join('')}</div>
  ${played?'<button class="btn" data-do="stand">Naar de stand</button>':''}`},
 quiz(){const q=Q[S.i];
  return `${track()}<h1 class="pop" style="font-size:clamp(29px,8vw,42px);text-align:center">${q.q}</h1>${media(q.img,'',S.i%2?'r':'')}
@@ -137,36 +137,46 @@ reveal(){const q=Q[S.i],mx=Math.max(...q.r.map(r=>r[1])),good=P.map((_,n)=>n).fi
  <button class="btn" data-do="rnext">${S.i<N-1?'Volgende vraag':'Naar de eindstand'}</button>`},
 final(){const l=P.map((_,n)=>[n,score(n)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]),top=l.length?l[0][1]:0,w=l.filter(x=>x[1]===top).map(x=>P[x[0]][0]);
  return `<div class="hero"><h1 class="pop">${!l.length?'Eindstand':w.length>1?'Gedeelde winst!':w[0]+' wint!'}</h1></div>${media('kart1',l.length?`Beste score: ${top} van de ${N} goed${w.length>1?' ('+w.join(', ')+')':''}`:'','')}
- <div class="card"><h2 style="margin-bottom:12px">De huidige stand</h2><ol class="rank">${l.map(x=>`<li style="--c:${P[x[0]][1]}"><span>${l.findIndex(y=>y[1]===x[1])+1}</span><b>${P[x[0]][0]}</b><span class="lane"><i data-w="${x[1]/N*100}">${kart(P[x[0]][1],38)}</i></span><b>${x[1]}/${N}</b></li>`).join('')}</ol>
+ <div class="card"><h2>De huidige stand</h2><p id="net" role="status" style="margin:4px 0 12px;font-size:14px">${net}</p><ol class="rank">${l.map(x=>`<li style="--c:${P[x[0]][1]}"><span>${l.findIndex(y=>y[1]===x[1])+1}</span><b>${P[x[0]][0]}</b><span class="lane"><i data-w="${x[1]/N*100}">${kart(P[x[0]][1],38)}</i></span><b>${x[1]}/${N}</b></li>`).join('')}</ol>
  ${l.length<6?`<p>Nog niet gespeeld: ${P.filter((_,n)=>!S.ans[n]).map(p=>p[0]).join(', ')}</p>`:''}</div>
  <h2 class="pop" style="font-size:34px;text-align:center;margin-top:10px">Jullie bijnamen van 2026</h2>
  <div class="six">${END.map((e,i)=>`<div style="--c:${P[e[0]][1]};animation-delay:${i*.12}s">${P[e[0]][0]}<h2 class="big">${e[1]}</h2><p>${e[2]}</p></div>`).join('')}</div>
- <button class="btn" data-do="home">Volgende speler</button>
- <div class="card"><h2>Op verschillende telefoons gespeeld?</h2><p>Kopieer je code naar de groepsapp en plak hier de codes van de rest. Dan staat iedereen in één stand.</p>
- ${S.me!=null&&S.ans[S.me]?`<p id="code" style="overflow-wrap:anywhere;user-select:all">${code(S.me)}</p><button class="btn alt" data-do="copy" style="margin:8px 0">Kopieer de code van ${P[S.me][0]}</button>`:''}
- <label for="paste">Codes van anderen</label><input id="paste" autocomplete="off" placeholder="OBS26-…"><button class="btn alt" data-do="paste" style="margin-top:10px">Voeg toe aan de stand</button><p role="status" id="msg">${msg}</p></div>
- <button class="btn alt" data-do="wipe">Alle scores wissen</button>`}
+ <button class="btn" data-do="home">Volgende speler</button>`}
 };
-const code=n=>'OBS26-'+n+S.ans[n].flat().join('');
-function read(t){let k=0;for(const m of t.matchAll(/OBS26-([0-5])([0-5]{16})(?!\d)/g)){const d=[...m[2]].map(Number),a=Q.map(q=>d.splice(0,q.a.length));S.ans[m[1]]=a;k++}return k}
-function draw(top=true){save();const c=BG[S.v==='quiz'||S.v==='reveal'?S.i%BG.length:0];document.body.style.setProperty('--a',c[0]);document.body.style.setProperty('--b',c[1]);document.getElementById('sun').style.cssText=`--b:${c[1]}`;
+// gedeelde stand: Google Apps Script "OBS Wrapped scores"
+const API='https://script.google.com/macros/s/AKfycbww17r-DuJuCkHPHV6i0qKjoFVhwPKn7e6GxQE78Ph6dGVvF5-A_I7nzjUH0yQ9KYd2EA/exec';
+let net='Stand ophalen…',bezig=false,nog=false,vorig='';
+const pak=t=>{const d=[...t].map(Number);return Q.map(q=>d.splice(0,q.a.length))};
+const haal=async b=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const j=await(await fetch(API,{credentials:'omit',signal:c.signal,...(b?{method:'POST',body:JSON.stringify(b)}:{})})).json();if(!j.ok)throw 0;return j.stand}finally{clearTimeout(t)}};
+async function sync(){if(bezig){nog=true;return}bezig=true;
+ try{let st=null;
+  for(const n of Object.keys(S.ans))if(!S.sent[n]){st=await haal({p:+n,a:S.ans[n].flat().join('')});S.sent[n]=1;save()}
+  if(!st)st=await haal();
+  const nw={};for(const n in st)if(/^[0-5]$/.test(n)&&/^[0-5]{16}$/.test(st[n]))nw[n]=pak(st[n]);
+  for(const n in S.ans)if(!S.sent[n])nw[n]=S.ans[n];
+  for(const n in nw)if(st[n])S.sent[n]=1;for(const n in S.sent)if(!nw[n])delete S.sent[n];
+  S.ans=nw;net='Live: iedereen ziet deze stand.'
+ }catch(e){net='Geen verbinding. Je score staat op deze telefoon en wordt vanzelf verstuurd.'}
+ bezig=false;save();
+ const k=JSON.stringify(S.ans);if((S.v==='final'||S.v==='home')&&k!==vorig)draw(false);
+ const e=document.getElementById('net');if(e)e.textContent=net;if(nog){nog=false;sync()}}
+setInterval(()=>{if(!document.hidden&&(S.v==='final'||S.v==='home'||Object.keys(S.ans).some(n=>!S.sent[n])))sync()},12000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+function draw(top=true){save();vorig=JSON.stringify(S.ans);const c=BG[S.v==='quiz'||S.v==='reveal'?S.i%BG.length:0];document.body.style.setProperty('--a',c[0]);document.body.style.setProperty('--b',c[1]);document.getElementById('sun').style.cssText=`--b:${c[1]}`;
  app.innerHTML=V[S.v]();if(top)scrollTo(0,0);
  requestAnimationFrame(()=>requestAnimationFrame(()=>app.querySelectorAll('[data-w]').forEach((e,i)=>{e.style.transitionDelay=i*.05+'s';e.style.width=e.dataset.w+'%'})));
  clearTimeout(draw.t);
  if(S.v==='reveal'&&same(Q[S.i],S.cur[S.i]))draw.t=setTimeout(()=>boom(90),1600);
- if(S.v==='final')draw.t=setTimeout(()=>boom(220),350)}
+ if(S.v==='final'&&top)draw.t=setTimeout(()=>boom(220),350)}
 const D={
- go(){wil=true;S.v='home';draw()},
+ go(){wil=true;S.v='home';draw();sync()},
  me(n){S.me=n;S.v='quiz';S.i=0;S.cur=[];S.sel=[];draw()},
  sel(n){const q=Q[S.i];if(!q.duo)S.sel=[n];else if(S.sel.includes(n))S.sel=S.sel.filter(x=>x!==n);else S.sel=[...S.sel,n].slice(-2);
   app.querySelectorAll('.pick').forEach(b=>b.setAttribute('aria-pressed',S.sel.includes(+b.dataset.n)));document.getElementById('ok').disabled=S.sel.length!==(q.duo?2:1);save()},
  ok(){S.cur[S.i]=[...S.sel];S.v='reveal';draw()},
- home(){S.v='home';msg='';draw()},
- stand(){S.v='final';draw()},
- rnext(){if(S.i<N-1){S.i++;S.sel=[];S.v='quiz'}else{S.ans[S.me]=S.cur;S.cur=[];S.v='final'}draw()},
- async copy(_,b){const t=`One Blood Six Wrapped: ${P[S.me][0]} had ${score(S.me)} van de ${N} goed. ${code(S.me)}`;try{await navigator.clipboard.writeText(t);b.textContent='Gekopieerd!'}catch(e){b.textContent='Houd de code hierboven ingedrukt om te kopiëren'}},
- paste(){const k=read(document.getElementById('paste').value);msg=k?`${k} ${k>1?'scores':'score'} toegevoegd.`:'Geen geldige code gevonden.';draw(!!k)},
- wipe(_,b){if(b.dataset.sure){S=fresh();msg='';draw()}else{b.dataset.sure=1;b.textContent='Zeker weten? Tik nog een keer'}}
+ home(){S.v='home';draw();sync()},
+ stand(){S.v='final';draw();sync()},
+ rnext(){if(S.i<N-1){S.i++;S.sel=[];S.v='quiz'}else{S.ans[S.me]=S.cur;S.cur=[];S.v='final';net='Score opslaan…'}draw();if(S.v==='final')sync()},
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b&&!b.disabled)D[b.dataset.do](+b.dataset.n,b)});
 // muziek: start bij het kiezen van je naam, want browsers staan geluid pas toe na een tik
@@ -183,7 +193,7 @@ function boom(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
  for(let i=0;i<n;i++)bits.push({x:innerWidth*(i%2),y:innerHeight*.65,vx:(i%2?-1:1)*(3+Math.random()*11),vy:-8-Math.random()*13,r:Math.random()*6,s:7+Math.random()*9,c:['#ffd21f','#d8232a','#fff','#1f5fd0','#137a3f'][i%5]});
  if(!run){run=1;requestAnimationFrame(step)}}
 function step(){g.clearRect(0,0,cv.width,cv.height);bits=bits.filter(b=>b.y<cv.height+30);for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.38;b.vx*=.985;b.r+=.15;g.save();g.translate(b.x,b.y);g.rotate(b.r);g.fillStyle=b.c;g.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);g.restore()}if(bits.length)requestAnimationFrame(step);else run=0}
-const boot=d=>{let o=d&&d.v?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&o.ans)S={...fresh(),...o};if(!V[S.v]||S.v==='home'||(S.v==='reveal'&&!S.cur[S.i])||(S.v==='quiz'&&S.cur.length<S.i))S.v='start';draw()};
+const boot=d=>{let o=d&&d.v?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&o.ans)S={...fresh(),...o};if(!V[S.v]||S.v==='home'||(S.v==='reveal'&&!S.cur[S.i])||(S.v==='quiz'&&S.cur.length<S.i))S.v='start';draw();sync()};
 const h=window.claude?.hot;h?.snapshot?.(()=>S);h?.ready?h.ready(boot):boot(h?.data);
 }
 </script></body></html>
